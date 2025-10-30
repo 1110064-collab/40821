@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>霓虹貪吃蛇 - 完全可控版</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            margin: 0;
+            background: radial-gradient(ellipse at center, #2a4d69 0%, #1a3a52 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .control-title {
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            opacity: 0.8;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 15px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            cursor: pointer;
+            font-family: 'Noto Sans TC', sans-serif;
+            font-size: 0.85em;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn.active {
+            background: rgba(0, 242, 255, 0.5);
+            border-color: #00f2ff;
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.5);
+        }
+
+        #score-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 500px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px 20px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+        }
+
+        #score {
+            font-size: 1.5em;
+            font-weight: 700;
+        }
+
+        #game-area {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            border: 3px solid #00f2ff;
+            border-radius: 15px;
+            background: #1a3a52;
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.5);
+        }
+
+        #canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border-radius: 12px;
+        }
+
+        #overlay.hide {
+            display: none;
+        }
+
+        #overlay h1 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #00f2ff;
+        }
+
+        #start-btn {
+            padding: 15px 40px;
+            font-size: 1.2em;
+            font-weight: 700;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            color: #0a0a0f;
+            background: linear-gradient(135deg, #00f2ff, #00aaff);
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.5);
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+
+        #start-btn:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <div class="control-title">🎨 選擇背景主題</div>
+        <div class="btn-group">
+            <button class="btn active" onclick="changeTheme('cyber')">🌃 賽博</button>
+            <button class="btn" onclick="changeTheme('ocean')">🌊 海洋</button>
+            <button class="btn" onclick="changeTheme('sunset')">🌅 日落</button>
+            <button class="btn" onclick="changeTheme('forest')">🌲 森林</button>
+            <button class="btn" onclick="changeTheme('galaxy')">🌌 星空</button>
+             <button class="btn" onclick="changeTheme('desert')">🏜️ 沙漠</button>
+            <button class="btn" onclick="changeTheme('night')">🌙 夜晚</button>
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="control-title">🐍 選擇蛇的造型</div>
+        <div class="btn-group">
+            <button class="btn active" onclick="changeSnake('classic')">🐍 經典</button>
+            <button class="btn" onclick="changeSnake('round')">⭕ 圓潤</button>
+            <button class="btn" onclick="changeSnake('pixel')">🎮 像素</button>
+            <button class="btn" onclick="changeSnake('rainbow')">🌈 彩虹</button>
+            <button class="btn" onclick="changeSnake('striped')">💈 條紋</button>
+            <button class="btn" onclick="changeSnake('neon')">✨ 霓虹</button>
+        </div>
+    </div>
+
+    <div id="score-box">
+        <div id="score">分數: 0</div>
+        <div>最高: <span id="high">0</span></div>
+    </div>
+
+    <div id="game-area">
+        <canvas id="canvas"></canvas>
+        <div id="overlay">
+            <h1>霓虹貪吃蛇</h1>
+            <p>用方向鍵或滑動控制</p>
+            <button id="start-btn" onclick="startGame()">開始遊戲</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const overlay = document.getElementById('overlay');
+        const scoreEl = document.getElementById('score');
+        const highEl = document.getElementById('high');
+
+        const gridSize = 20;
+        let tileCount;
+        let snake = [];
+        let foods = [];
+        let dir = {x: 0, y: 0};
+        let nextDir = {x: 0, y: 0};
+        let score = 0;
+        let high = localStorage.getItem('high') || 0;
+        let gameOver = false;
+        let loop;
+        let speed = 150;
+        let theme = 'cyber';
+        let snakeStyle = 'classic';
+        // let isAboutToEat = false; // 張嘴狀態移除
+
+        highEl.textContent = high;
+
+        const themes = {
+            cyber: {bg: '#1a3a52', grid: 'rgba(0,242,255,0.15)', head: '#00f2ff', body: '#00aaff', border: '#00f2ff'},
+            ocean: {bg: '#2d5f7a', grid: 'rgba(64,224,208,0.15)', head: '#40e0d0', body: '#20b2aa', border: '#40e0d0'},
+            sunset: {bg: '#5a3652', grid: 'rgba(255,107,107,0.15)', head: '#ff6b6b', body: '#ee5a6f', border: '#ff6b6b'},
+            forest: {bg: '#2d5a3a', grid: 'rgba(80,250,123,0.15)', head: '#50fa7b', body: '#5af78e', border: '#50fa7b'},
+            galaxy: {bg: '#4a3666', grid: 'rgba(189,147,249,0.15)', head: '#bd93f9', body: '#a68af7', border: '#bd93f9'},
+            desert: {bg: '#c19a6b', grid: 'rgba(210, 180, 140, 0.3)', head: '#f4a460', body: '#cd853f', border: '#f4a460'},
+            night: {bg: '#0f172a', grid: 'rgba(100, 116, 139, 0.2)', head: '#94a3b8', body: '#64748b', border: '#94a3b8'}
+        };
+
+        const fruits = ['🍎','🍇','🍓','🍊','🍌','🍉','🍑','🥝'];
+
+        // 確保在一開始就應用默認主題
+        function applyTheme(t) {
+             document.body.style.background = `radial-gradient(ellipse at center, ${themes[t].bg}cc 0%, ${themes[t].bg} 100%)`;
+             document.getElementById('game-area').style.borderColor = themes[t].border;
+             // 更新遊戲區域背景色以匹配主題
+             document.getElementById('game-area').style.background = themes[t].bg;
+        }
+
+        function changeTheme(t) {
+            theme = t;
+            document.querySelectorAll('.controls')[0].querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+            // 使用 event.target 來確保點擊的按鈕被標記為 active
+            const clickedButton = event.target;
+            if(clickedButton) clickedButton.classList.add('active');
+            applyTheme(t);
+            draw();
+        }
+
+
+        function changeSnake(s) {
+            snakeStyle = s;
+            document.querySelectorAll('.controls')[1].querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+             // 使用 event.target 來確保點擊的按鈕被標記為 active
+            const clickedButton = event.target;
+            if(clickedButton) clickedButton.classList.add('active');
+            draw();
+        }
+
+        function resize() {
+            const w = document.getElementById('game-area').clientWidth;
+            tileCount = Math.floor(w / gridSize);
+            const size = tileCount * gridSize;
+            canvas.width = size;
+            canvas.height = size;
+            document.getElementById('game-area').style.height = size + 'px';
+            draw();
+        }
+
+        function startGame() {
+            snake = [{x: Math.floor(tileCount/2), y: Math.floor(tileCount/2)}];
+            dir = {x: 0, y: 0};
+            nextDir = {x: 0, y: 0};
+            score = 0;
+            gameOver = false;
+            speed = 150;
+            scoreEl.textContent = '分數: 0';
+            foods = [];
+            for(let i=0; i<3; i++) addFood();
+            overlay.classList.add('hide');
+            if(loop) clearInterval(loop);
+            loop = setInterval(update, speed);
+            draw();
+        }
+
+        function addFood() {
+            const f = {
+                x: Math.floor(Math.random() * tileCount),
+                y: Math.floor(Math.random() * tileCount),
+                emoji: fruits[Math.floor(Math.random() * fruits.length)]
+            };
+            for(let s of snake) {
+                if(s.x === f.x && s.y === f.y) return addFood();
+            }
+            for(let existing of foods) {
+                if(existing.x === f.x && existing.y === f.y) return addFood();
+            }
+            foods.push(f);
+        }
+
+        function update() {
+            if(gameOver) {
+                clearInterval(loop);
+                overlay.classList.remove('hide');
+                overlay.querySelector('h1').textContent = '遊戲結束';
+                overlay.querySelector('p').textContent = `最終分數: ${score}`;
+                document.getElementById('start-btn').textContent = '再玩一次';
+                if(score > high) {
+                    high = score;
+                    localStorage.setItem('high', high);
+                    highEl.textContent = high;
+                }
+                return;
+            }
+
+            // isAboutToEat 相關邏輯已移除
+
+            dir = nextDir;
+            if(dir.x === 0 && dir.y === 0) {
+                draw();
+                return;
+            }
+
+
+            const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+
+            if(head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+                gameOver = true;
+                return;
+            }
+
+            for(let i=1; i<snake.length; i++) {
+                if(head.x === snake[i].x && head.y === snake[i].y) {
+                    gameOver = true;
+                    return;
+                }
+            }
+
+            snake.unshift(head);
+
+            let ate = false;
+            for(let i=0; i<foods.length; i++) {
+                if(head.x === foods[i].x && head.y === foods[i].y) {
+                    ate = true;
+                    foods.splice(i, 1);
+                    addFood();
+                    score++;
+                    scoreEl.textContent = '分數: ' + score;
+                    if(score > 0 && score % 5 === 0) {
+                        speed = Math.max(50, 150 - score * 2); 
+                        clearInterval(loop);
+                        loop = setInterval(update, speed);
+                    }
+                    break;
+                }
+            }
+
+            if(!ate) snake.pop();
+            draw();
+        }
+        
+        function drawRoundRect(ctx, x, y, width, height, radius) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + width - radius, y);
+            ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+            ctx.lineTo(x + width, y + height - radius);
+            ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            ctx.lineTo(x + radius, y + height);
+            ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        function draw() {
+            const t = themes[theme];
+            ctx.fillStyle = t.bg;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = t.grid;
+            ctx.lineWidth = 0.5;
+            for(let i=0; i<=tileCount; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i*gridSize, 0);
+                ctx.lineTo(i*gridSize, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i*gridSize);
+                ctx.lineTo(canvas.width, i*gridSize);
+                ctx.stroke();
+            }
+
+            if (snake.length > 0) {
+                snake.forEach((s, i) => {
+                    const isHead = i === 0;
+                    
+                    // 設定基礎顏色和陰影
+                    ctx.fillStyle = isHead ? t.head : t.body;
+                    ctx.shadowColor = isHead ? t.head : t.body;
+                    ctx.shadowBlur = isHead ? 20 : 10;
+
+                    const size = gridSize - 2;
+                    const x = s.x * gridSize + 1;
+                    const y = s.y * gridSize + 1;
+
+                    // 根據 snakeStyle 繪製蛇的身體或頭部
+                    switch(snakeStyle) {
+                        case 'classic':
+                            drawRoundRect(ctx, x, y, size, size, 4);
+                            ctx.fill();
+                            break;
+                        case 'round':
+                            ctx.beginPath();
+                            ctx.arc(x + size/2, y + size/2, size/2, 0, Math.PI*2);
+                            ctx.fill();
+                            break;
+                        case 'pixel':
+                            ctx.fillRect(x, y, size, size);
+                            break;
+                        case 'neon':
+                            ctx.lineWidth = 3;
+                            ctx.strokeStyle = ctx.fillStyle;
+                            
+                            if (isHead) {
+                                const centerX = x + size / 2;
+                                const centerY = y + size / 2;
+                                const d = (dir.x === 0 && dir.y === 0) ? {x:0, y:-1} : dir; // 靜止時預設朝上
+                                ctx.save();
+                                ctx.translate(centerX, centerY);
+                                if (d.x === 1) ctx.rotate(Math.PI / 2);
+                                else if (d.x === -1) ctx.rotate(-Math.PI / 2);
+                                else if (d.y === 1) ctx.rotate(Math.PI);
+                                const headSize = size * 0.55;
+                                ctx.beginPath();
+                                ctx.moveTo(0, -headSize);
+                                ctx.quadraticCurveTo(headSize, -headSize * 0.5, headSize, 0);
+                                ctx.quadraticCurveTo(headSize, headSize * 0.7, headSize * 0.4, headSize);
+                                ctx.lineTo(-headSize * 0.4, headSize);
+                                ctx.quadraticCurveTo(-headSize, headSize * 0.7, -headSize, 0);
+                                ctx.quadraticCurveTo(-headSize, -headSize * 0.5, 0, -headSize);
+                                ctx.closePath();
+                                ctx.stroke();
+                                ctx.globalAlpha = 0.3;
+                                ctx.fill();
+                                ctx.globalAlpha = 1;
+                                ctx.restore();
+                            } else {
+                                drawRoundRect(ctx, x + 2, y + 2, size - 4, size - 4, 6);
+                                ctx.stroke();
+                                ctx.globalAlpha = 0.3;
+                                ctx.fill();
+                                ctx.globalAlpha = 1;
+                            }
+                            break;
+                        case 'rainbow':
+                            const hue = (Date.now() / 15 + i * 20) % 360; // 調整彩虹變化速度
+                            ctx.fillStyle = `hsl(${hue}, 100%, ${isHead ? '70%' : '60%'})`;
+                            ctx.shadowColor = `hsl(${hue}, 100%, ${isHead ? '70%' : '60%'})`;
+                            drawRoundRect(ctx, x, y, size, size, 4);
+                            ctx.fill();
+                            break;
+                        case 'striped':
+                            ctx.fillStyle = (i % 2 === 0) ? (isHead ? t.head : t.body) : '#ffffff';
+                            ctx.shadowColor = (i % 2 === 0) ? (isHead ? t.head : t.body) : '#ffffff';
+                             drawRoundRect(ctx, x, y, size, size, 4);
+                             ctx.fill();
+                             break;
+                    }
+
+                    // 繪製眼睛 (統一放在這裡)
+                    if(isHead) {
+                        ctx.shadowBlur = 0;
+                        ctx.fillStyle = t.bg; // 用背景色畫眼睛
+                        const eyeSize = gridSize / 8;
+                        let e1x, e1y, e2x, e2y;
+                        const d = (dir.x === 0 && dir.y === 0) ? {x:0, y:-1} : dir; // 靜止時預設朝上
+
+                        if(d.y === -1) { // 向上
+                            e1x = s.x * gridSize + gridSize * 0.3; e2x = s.x * gridSize + gridSize * 0.7;
+                            e1y = e2y = s.y * gridSize + gridSize * 0.35;
+                        } else if(d.y === 1) { // 向下
+                            e1x = s.x * gridSize + gridSize * 0.3; e2x = s.x * gridSize + gridSize * 0.7;
+                            e1y = e2y = s.y * gridSize + gridSize * 0.65;
+                        } else if(d.x === -1) { // 向左
+                            e1y = s.y * gridSize + gridSize * 0.3; e2y = s.y * gridSize + gridSize * 0.7;
+                            e1x = e2x = s.x * gridSize + gridSize * 0.35;
+                        } else { // 向右
+                            e1y = s.y * gridSize + gridSize * 0.3; e2y = s.y * gridSize + gridSize * 0.7;
+                            e1x = e2x = s.x * gridSize + gridSize * 0.65;
+                        }
+
+                        if(snakeStyle === 'pixel') {
+                            ctx.fillRect(e1x - eyeSize/2, e1y - eyeSize/2, eyeSize, eyeSize);
+                            ctx.fillRect(e2x - eyeSize/2, e2y - eyeSize/2, eyeSize, eyeSize);
+                        } else {
+                            ctx.beginPath(); ctx.arc(e1x, e1y, eyeSize, 0, Math.PI*2); ctx.fill();
+                            ctx.beginPath(); ctx.arc(e2x, e2y, eyeSize, 0, Math.PI*2); ctx.fill();
+                        }
+                    }
+                });
+            }
+
+            ctx.shadowBlur = 0;
+            foods.forEach(f => {
+                ctx.font = `${gridSize*0.9}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const pulse = Math.sin(Date.now()/200) * 0.1 + 1;
+                ctx.save();
+                ctx.translate(f.x*gridSize + gridSize/2, f.y*gridSize + gridSize/2);
+                ctx.scale(pulse, pulse);
+                ctx.fillText(f.emoji, 0, 1); // 稍微向下調整 Emoji 位置
+                ctx.restore();
+            });
+        }
+
+        document.addEventListener('keydown', e => {
+            let newDir;
+            if(e.key === 'ArrowUp' || e.key === 'w') newDir = {x:0, y:-1};
+            else if(e.key === 'ArrowDown' || e.key === 's') newDir = {x:0, y:1};
+            else if(e.key === 'ArrowLeft' || e.key === 'a') newDir = {x:-1, y:0};
+            else if(e.key === 'ArrowRight' || e.key === 'd') newDir = {x:1, y:0};
+            else return;
+            
+            // 防止蛇直接180度轉彎撞到自己
+            if(snake.length > 1 && newDir.x === -dir.x && newDir.y === -dir.y) return;
+            nextDir = newDir;
+            e.preventDefault(); // 防止按方向鍵時滾動頁面
+        });
+
+        let touchX = 0, touchY = 0;
+        canvas.addEventListener('touchstart', e => {
+            touchX = e.touches[0].clientX;
+            touchY = e.touches[0].clientY;
+        }, {passive: true});
+
+        canvas.addEventListener('touchmove', e => {
+            if(!touchX || !touchY) return;
+            const dx = e.touches[0].clientX - touchX;
+            const dy = e.touches[0].clientY - touchY;
+            // 增加滑動的靈敏度閾值
+            if(Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
+
+            let newDir;
+            if(Math.abs(dx) > Math.abs(dy)) { // 左右滑動
+                newDir = dx > 0 ? {x:1, y:0} : {x:-1, y:0};
+            } else { // 上下滑動
+                newDir = dy > 0 ? {x:0, y:1} : {x:0, y:-1};
+            }
+
+            // 防止蛇直接180度轉彎撞到自己
+            if(snake.length > 1 && newDir.x === -dir.x && newDir.y === -dir.y) return;
+            nextDir = newDir;
+            // 重置觸摸起始點，避免一次滑動觸發多次轉向
+            touchX = touchY = 0; 
+        }, {passive: true});
+
+        window.addEventListener('resize', resize);
+        applyTheme(theme); // 初始化時應用默認主題
+        resize(); // 初始化調整大小並繪製
+    </script>
+</body>
+</html>
+
